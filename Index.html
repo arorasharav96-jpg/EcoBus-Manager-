@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoBus Manager</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { margin:0; overflow:hidden; font-family: Arial, sans-serif; }
+#ui {
+    position:absolute; top:10px; left:10px; width:320px;
+    background:rgba(255,255,255,0.9); padding:10px; border-radius:10px;
+}
+button { margin:5px; padding:8px 12px; cursor:pointer; }
+.progress-bar { width:100%; background:#ddd; border-radius:5px; margin:5px 0; }
+.progress { height:15px; background:#76c7c0; border-radius:5px; }
+#log { max-height:120px; overflow-y:auto; }
+canvas { display:block; background:#87ceeb; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="ui">
+<h2>EcoBus Manager</h2>
+<p>CO2 Emissions:</p>
+<div class="progress-bar"><div id="co2Bar" class="progress"></div></div>
+<p>Citizen Happiness:</p>
+<div class="progress-bar"><div id="happyBar" class="progress"></div></div>
+<p>Budget: <span id="budgetDisplay">100000</span></p>
+<button onclick="upgradeBus()">Upgrade Bus</button>
+<button onclick="nextTurn()">Next Turn</button>
+<div id="log"></div>
+</div>
+
+<script>
+// --- Game State ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let buses = [
+    {x:50, y:canvas.height-150, type:'diesel', speed:2},
+    {x:150, y:canvas.height-200, type:'diesel', speed:2},
+    {x:250, y:canvas.height-250, type:'diesel', speed:2}
+];
+
+let co2 = 100, happiness = 50, budget = 100000, turn=1;
+
+// --- Utility Functions ---
+function log(msg){
+    const logDiv = document.getElementById('log');
+    logDiv.innerHTML += `<p>${msg}</p>`;
+    logDiv.scrollTop = logDiv.scrollHeight;
+}
+function updateUI(){
+    document.getElementById('co2Bar').style.width = `${Math.max(0, co2)}%`;
+    document.getElementById('happyBar').style.width = `${happiness}%`;
+    document.getElementById('budgetDisplay').innerText = budget;
+}
+
+// --- Actions ---
+function upgradeBus(){
+    const bus = buses[Math.floor(Math.random() * buses.length)];
+    if(bus.type==='diesel' && budget>=20000){
+        bus.type='electric';
+        budget-=20000;
+        co2-=15;
+        happiness+=10;
+        log(`Bus upgraded to electric! CO2 reduced.`);
+    } else if(bus.type==='electric'){
+        log(`Bus already electric.`);
+    } else {
+        log(`Not enough budget to upgrade.`);
+    }
+    updateUI();
+}
+function nextTurn(){
+    turn++;
+    co2 += Math.random()*5;
+    happiness -= Math.random()*3;
+    budget += 5000;
+    randomEvents();
+    log(`Turn ${turn} complete.`);
+    updateUI();
+}
+
+// --- Random Events ---
+function randomEvents(){
+    const eventChance = Math.random();
+    if(eventChance<0.2){
+        co2 += 10;
+        happiness -= 5;
+        log("Traffic jam! CO2 rises and citizens are unhappy.");
+    } else if(eventChance<0.35){
+        budget += 10000;
+        log("Government grant received! Budget increased.");
+    } else if(eventChance<0.5){
+        happiness += 10;
+        log("Festival in city! Citizens are happier.");
+    }
+}
+
+// --- Drawing ---
+function drawCity(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    // Sky
+    ctx.fillStyle="#87ceeb";
+    ctx.fillRect(0,0,canvas.width,canvas.height/2);
+    // Ground
+    ctx.fillStyle="#228B22";
+    ctx.fillRect(0,canvas.height/2,canvas.width,canvas.height/2);
+    // Buses
+    buses.forEach(bus=>{
+        ctx.fillStyle = bus.type==='diesel'? '#a52a2a':'#00ff00';
+        ctx.fillRect(bus.x,bus.y,80,40);
+        bus.x += bus.speed;
+        if(bus.x>canvas.width) bus.x=-80;
+    });
+    requestAnimationFrame(drawCity);
+}
+
+updateUI();
+drawCity();
+</script>
+</body>
+</html>
